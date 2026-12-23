@@ -1,0 +1,28 @@
+name: Build iOS REUSSITESS
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install CocoaPods
+        run: |
+          cd src
+          pod install || echo "pas de pods a installer"
+
+      - name: Build iOS
+        run: |
+          cd src
+          xcodebuild -workspace "REUSSITESS®.xcworkspace" -scheme "REUSSITESS®" -sdk iphoneos -configuration Release archive -archivePath ../build/REUSSITESS.xcarchive CODE_SIGNING_ALLOWED=NO
+
+      - name: Upload Build
+        uses: actions/upload-artifact@v4
+        with:
+          name: REUSSITESS-iOS-build
+          path: build/
