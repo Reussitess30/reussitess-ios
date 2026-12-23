@@ -19,18 +19,20 @@ jobs:
         run: |
           cd src
           if [ -f Podfile ]; then
-            pod install || echo "pod install echoue, on continue"
+            pod install || echo "pod install echoue"
           else
             echo "pas de Podfile"
           fi
-      - name: Build iOS + Archive
+      - name: Build iOS sans signature
         run: |
           cd src
-          xcodebuild -workspace "REUSSITESS®.xcworkspace" -scheme "REUSSITESS®" -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO archive -archivePath ../build/REUSSITESS.xcarchive
-          ls -R ../build
+          xcodebuild -workspace "REUSSITESS®.xcworkspace" -scheme "REUSSITESS®" -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGNING_IDENTITY="" -derivedDataPath ../build/DerivedData build
+          echo "--- resultat ---"
+          find ../build -name "*.app" -type d
+          ls -R ../build/DerivedData/Build/Products/Release-iphoneos/ || ls -R ../build
       - name: Upload Build
         uses: actions/upload-artifact@v4
         with:
           name: REUSSITESS-iOS-build
-          path: build/
+          path: build/DerivedData/Build/Products/Release-iphoneos/
           if-no-files-found: error
