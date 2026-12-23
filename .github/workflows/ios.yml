@@ -5,24 +5,49 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+concurrency:
+  group: ios-build-main
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: macos-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-
+      - name: Debug fichiers
+        run: |
+          pwd
+          ls -la
+          ls -la src/
+          echo "--- workspace ---"
+          ls -la src/*.xcworkspace 2>&1 || echo "pas de workspace a la racine de src"
+          ls -la src/*.xcodeproj 2>&1 || echo "pas de xcodeproj"
       - name: Install CocoaPods
         run: |
           cd src
-          pod install || echo "pas de pods a installer"
-
-      - name: Build iOS
+          if [ -f Podfile ]; then
+            pod install --verbose || echo "pod install a echoue, on continue"
+          else
+            echo "pas de Podfile, on saute"
+          fi
+      - name: Liste schemes
         run: |
           cd src
-          xcodebuild -workspace "REUSSITESS®.xcworkspace" -scheme "REUSSITESS®" -sdk iphoneos -configuration Release archive -archivePath ../build/REUSSITESS.xcarchive CODE_SIGNING_ALLOWED=NO
-
+          if [ -d "REUSSITESS®.xcworkspace" ]; then
+            xcodebuild -list -workspace "REUSSITESS®.xcworkspace"
+          else
+            echo "workspace REUSSITESS® introuvable, on liste les projets"
+            xcodebuild -list -project "REUSSITESS®.xcodeproj" || ls -R
+          fi
+      - name: Build iOS sans signature
+        run: |
+          cd src
+          xcodebuild -workspace "REUSSITESS®.xcworkspace" -scheme "REUSSITESS®" -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO build
       - name: Upload Build
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: REUSSITESS-iOS-build
           path: build/
+          if-no-files-found: warn
